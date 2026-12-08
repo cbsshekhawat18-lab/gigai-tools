@@ -23,7 +23,7 @@
     "robots-parser": "^3.0.1",
     "sharp": "^0.35.5",
     "svgo": "^4.1.0",
-    "terser": "^5.51.2",
+    "terser": "^5.51.4",
     "turndown": "^7.2.4"
   },
   "devDependencies": {
