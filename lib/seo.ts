@@ -4,6 +4,7 @@ import type { Category, SeoMeta, Tool } from "@/types";
 import { ROUTES, SITE } from "@/config/constants";
 import { CATEGORIES } from "@/config/categories";
 import { DEFAULT_SEO, PAGE_SEO, TITLE_TEMPLATE } from "@/config/seo";
+import { PRUNED_PATHS } from "@/config/seo/pruned-pages";
 import { absoluteUrl } from "@/lib/utils";
 
 /**
@@ -24,6 +25,15 @@ export function clampDescription(text: string, max = 160): string {
   const slice = text.slice(0, max - 3);
   const lastSpace = slice.lastIndexOf(" ");
   return `${(lastSpace > 0 ? slice.slice(0, lastSpace) : slice).replace(/[\s,;:-–-]+$/, "")}…`;
+}
+
+/**
+ * True for a page taken out of search (config/seo/pruned-pages.ts). Accepts a
+ * path or an absolute URL; query, hash and trailing slash are ignored.
+ */
+export function isPruned(pathOrUrl: string): boolean {
+  const path = new URL(pathOrUrl, SITE.url).pathname.replace(/\/+$/, "") || "/";
+  return PRUNED_PATHS.has(path);
 }
 
 /** Resolve an OG image (config path or absolute URL) to an absolute URL. */
@@ -88,7 +98,9 @@ export function buildMetadata(input: BuildMetadataInput): Metadata {
     },
     robots: noIndex
       ? { index: false, follow: false }
-      : {
+      : canonical && isPruned(canonical)
+        ? { index: false, follow: true }
+        : {
           index: true,
           follow: true,
           googleBot: { index: true, follow: true, "max-image-preview": "large" },

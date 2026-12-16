@@ -29,6 +29,16 @@ import { execFileSync } from "node:child_process";
  */
 const BUILD_FALLBACK_DATE = new Date("2026-08-29T00:00:00Z");
 
+/**
+ * The public repository's first commit imported the whole site at once
+ * (2026-11-20), so its date says nothing about when a page last changed.
+ * History is read from after it: a file untouched since the import falls
+ * back to BUILD_FALLBACK_DATE instead of telling Google ~470 pages changed
+ * on one day. If the commit is missing (a fork or shallow clone), the whole
+ * history is read as before.
+ */
+const IMPORT_COMMIT = "598773c";
+
 /** repoPath -> ISO commit date, filled lazily on first use. */
 let gitDates: Map<string, string> | null = null;
 
@@ -39,12 +49,21 @@ let gitDates: Map<string, string> | null = null;
  */
 function loadGitDates(): Map<string, string> {
   const map = new Map<string, string>();
+  const git = (args: string[]) =>
+    execFileSync("git", args, {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
   try {
-    const out = execFileSync(
-      "git",
-      ["log", "--no-merges", "--name-only", "--format=@@%cI", "-n", "4000"],
-      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
-    );
+    let range: string[] = [];
+    try {
+      git(["cat-file", "-e", `${IMPORT_COMMIT}^{commit}`]);
+      range = [`${IMPORT_COMMIT}..HEAD`];
+    } catch {
+      /* no import commit here: read the whole history */
+    }
+    const out = git(["log", "--no-merges", "--name-only", "--format=@@%cI", "-n", "4000", ...range]);
     let current = "";
     for (const line of out.split("\n")) {
       // "@@" prefixes each commit's date line; no file path starts with it.

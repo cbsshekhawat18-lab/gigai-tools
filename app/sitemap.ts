@@ -5,6 +5,7 @@ import type { MetadataRoute } from "next";
 import { CATEGORIES } from "@/config/categories";
 import { PAGINATION, ROUTES } from "@/config/constants";
 import { absoluteUrl } from "@/lib/utils";
+import { isPruned } from "@/lib/seo";
 import { lastModifiedFor, lastModifiedForPrefix } from "@/lib/seo/lastmod";
 import { getAllCategories, getAllPosts, getPaginatedPosts } from "@/lib/blog";
 import { getAllTools, getToolsByCategory, CATEGORY_MIN_INDEXED } from "@/lib/registry";
@@ -273,6 +274,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  // Pages taken out of search (config/seo/pruned-pages.ts) stay out of the sitemap.
   return [
     ...staticEntries,
     ...developerEntries,
@@ -292,5 +294,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...blogEntries,
     ...blogCategoryEntries,
     ...blogPageEntries,
-  ];
+  ].filter((entry) => !isPruned(entry.url));
 }

@@ -25,7 +25,7 @@
 // Cache-Control previously carried stale-while-revalidate=604800, so
 // browsers held week-old pages; clearing the SW caches too means no client
 // keeps serving itself a pre-fix page from any layer.
-const VERSION = "v87";
+const VERSION = "v88";
 const PAGE_CACHE = `gt-pages-${VERSION}`;
 const ASSET_CACHE = `gt-assets-${VERSION}`;
 const STATIC_CACHE = `gt-static-${VERSION}`;
